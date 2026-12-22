@@ -38,6 +38,6 @@
     "license": "AGPL-3",
     "application": False,
     "external_dependencies": {
-        "python": ["PyPDF2"],
+        "python": ["pypdf"],
     },
 }
