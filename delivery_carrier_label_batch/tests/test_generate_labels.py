@@ -1,9 +1,11 @@
 # Copyright 2013-2019 Camptocamp SA
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl)
 import base64
+from io import BytesIO
 from unittest.mock import patch
 
 from odoo_test_helper import FakeModelLoader
+from pypdf import PdfReader
 
 from odoo import Command, exceptions
 from odoo.tools.misc import file_path
@@ -214,6 +216,24 @@ class TestGenerateLabels(BaseCommon, FakeModelLoader):
         ).create({})
         with self.assertRaises(exceptions.UserError):
             wizard.action_generate_labels()
+
+    def test_generate_pdf_summary_merge_labels(self):
+        """Check merging of the pdf labels of a batch in a single attachment"""
+        wizard = self.DeliveryCarrierLabelGenerate.with_context(
+            active_ids=self.batch.ids, active_model="stock.picking.batch"
+        ).create({})
+        wizard.generate_pdf_summary(self.batch)
+        attachment = self.env["ir.attachment"].search(
+            [
+                ("res_model", "=", "stock.picking.batch"),
+                ("res_id", "=", self.batch.id),
+            ]
+        )
+        self.assertEqual(len(attachment), 1)
+        self.assertEqual(attachment.mimetype, "application/pdf")
+        label_pages = PdfReader(BytesIO(self.shipping_label_1.raw)).pages
+        merged_pages = PdfReader(BytesIO(attachment.raw)).pages
+        self.assertEqual(len(merged_pages), 2 * len(label_pages))
 
     # TODO Fix this test asap
     #
